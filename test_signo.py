@@ -59,11 +59,33 @@ class Tests(unittest.TestCase):
         failed[cfg["selected"]]["clean"] = 0
         with (
             patch("evaluate.measure", return_value=failed),
+            patch.dict("os.environ", {"GITHUB_STEP_SUMMARY": ""}),
             patch("evaluate.plot"),
             patch.object(Path, "write_text"),
         ):
             with self.assertRaises(SystemExit), patch("builtins.print"):
                 evaluate.evaluate()
+
+    def test_only_release_candidate_controls_exit(self):
+        cfg = json.loads(evaluate.policy.read_text())
+        rows = {name: dict(cfg["limits"]) for name in evaluate.names}
+        rows["baseline"]["angle_30"] = 0
+        with (
+            patch(
+                "evaluate.measure",
+                side_effect=lambda split: {k: v.copy() for k, v in rows.items()},
+            ),
+            patch("evaluate.plot"),
+            patch.object(Path, "write_text"),
+            patch.dict("os.environ", {"GITHUB_STEP_SUMMARY": ""}),
+            patch("builtins.print") as log,
+        ):
+            evaluate.evaluate()
+            summary = log.call_args.args[0]
+            self.assertIn("baseline | Comparison | 10/11", summary)
+            self.assertIn("optimized | Release candidate | 11/11", summary)
+            with self.assertRaises(SystemExit):
+                evaluate.evaluate("baseline")
 
     def test_splits(self):
         if not Path("train.npz").exists():

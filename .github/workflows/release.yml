@@ -1,5 +1,5 @@
 name: Signo robustness
-run-name: Validate ${{ github.ref_name }} on held-out GTSRB
+run-name: Compare both models and validate the selected release on ${{ github.ref_name }}
 on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
@@ -28,14 +28,10 @@ jobs:
         run: python data.py
       - name: Test model interface, uploads, drift and release blocking
         run: python -m unittest -v
-      - name: Recompute all scores and enforce the release policy
+      - name: Compare both models and gate the selected checkpoint
         run: |
           rm -f reports/test.json reports/curves.png
-          if [[ "$GITHUB_REF" == refs/heads/baseline-demo ]]; then
-            python -u evaluate.py test baseline
-          else
-            python -u evaluate.py test
-          fi
+          python -u evaluate.py test
       - uses: actions/upload-artifact@v4
         if: always()
         with:

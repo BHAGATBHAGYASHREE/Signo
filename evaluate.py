@@ -1,4 +1,4 @@
-import hashlib, json, sys
+import hashlib, json, os, sys
 from pathlib import Path
 from net import np, torch, device, features, restore, transform, cv2
 
@@ -110,15 +110,50 @@ def evaluate(candidate=None):
         )
     Path("reports/test.json").write_text(json.dumps(scores, indent=2))
     plot(scores)
-    result = scores[candidate]
-    print(f"Candidate {candidate} · SHA-256 {digest(candidate)}")
-    print("Condition | Accuracy | Minimum | Decision")
-    for condition, passed in result["gates"].items():
-        decision = "PASS" if passed else "FAIL"
-        print(f"{condition} | {result['accuracy'][condition]:.2%} | {cfg['limits'][condition]:.2%} | {decision}")
-    print(f"Pass {result['pass_rate']:.2%} · Fail {result['fail_rate']:.2%}")
-    if not all(result["gates"].values()):
+    summary = release_summary(scores, cfg["limits"], candidate)
+    print(summary)
+    if os.getenv("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as output:
+            print(summary, file=output)
+    if not all(scores[candidate]["gates"].values()):
         raise SystemExit("Release blocked by robustness policy")
+
+
+def release_summary(scores, limits, candidate):
+    lines = [
+        "## Held-out GTSRB results",
+        "",
+        "| Model | Role | Checks passed | Pass rate | Fail rate | Decision |",
+        "|---|---|---:|---:|---:|---|",
+    ]
+    for name in names:
+        flags = scores[name]["gates"]
+        count = sum(flags.values())
+        rate = count / len(flags)
+        role = "Release candidate" if name == candidate else "Comparison"
+        decision = "Approved" if all(flags.values()) else "Rejected"
+        lines.append(
+            f"| {name} | {role} | {count}/{len(flags)} | {rate:.2%} | {1 - rate:.2%} | {decision} |"
+        )
+
+    lines.extend(
+        [
+            "",
+            f"Only **{candidate}** determines release eligibility.",
+            f"Checkpoint SHA-256 `{digest(candidate)}`",
+            "",
+            "| Condition | Minimum | Baseline | Optimized |",
+            "|---|---:|---:|---:|",
+        ]
+    )
+    for key, limit in limits.items():
+        row = [key, f"{limit:.2%}"]
+        for name in names:
+            value = scores[name]["accuracy"][key]
+            status = "PASS" if scores[name]["gates"][key] else "FAIL"
+            row.append(f"{value:.2%} {status}")
+        lines.append("| " + " | ".join(row) + " |")
+    return "\n".join(lines)
 
 
 def plot(scores):
