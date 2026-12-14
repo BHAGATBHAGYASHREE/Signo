@@ -29,16 +29,19 @@ jobs:
       - name: Test model interface, uploads, drift and release blocking
         run: python -m unittest -v
       - name: Compare both models and gate the selected checkpoint
+        id: score
         run: |
-          rm -f reports/test.json reports/curves.png
+          rm -f reports/test.json reports/curves.png reports/degradation.png reports/evaluation.md
           python -u evaluate.py test
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.score.outcome != 'skipped' && steps.score.outcome != ''
         with:
           name: evaluation
           path: |
             reports/test.json
             reports/curves.png
+            reports/degradation.png
+            reports/evaluation.md
             models/policy.json
       - uses: actions/upload-artifact@v4
         if: success() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

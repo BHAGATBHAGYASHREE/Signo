@@ -2,6 +2,15 @@
 
 Signo is an academic prototype for studying traffic sign classification and robustness in driver assistance research. Small changes to the apparent size, orientation or sharpness of a sign can change a classifier’s decision. This project measures those effects on cropped images. **It is unsuitable for driving decisions or safety-critical deployment.**
 
+## Submission materials
+
+| Deliverable | Files |
+|---|---|
+| CI configuration | [Workflow](.github/workflows/release.yml) · [Run guide](RUN.md#1-ci-configuration) |
+| Test suite | [Tests](test_signo.py) · [Evaluator](evaluate.py) · [Policy](models/policy.json) · [Run guide](RUN.md#2-test-suite) |
+| Degradation curves | [Dashboard and interpretation](reports/evaluation.md#degradation-dashboard) |
+| Evaluation report | [Scores, gate rates and design rationale](reports/evaluation.md) |
+
 ## Start here
 
 Open **Signo.ipynb** to read the complete experiment with saved outputs. The notebook uses the latest completed run (98.65% clean accuracy). The app and CI use the same optimized checkpoint, version `725878292072`. Viewing and running the saved report require no dataset or training. Set retrain = True to run a new experiment with the dataset.

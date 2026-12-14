@@ -109,8 +109,7 @@ def evaluate(candidate=None):
             fail_rate=1 - rate,
         )
     Path("reports/test.json").write_text(json.dumps(scores, indent=2))
-    plot(scores)
-    summary = release_summary(scores, cfg["limits"], candidate)
+    summary = write_report(scores, cfg["limits"], candidate)
     print(summary)
     if os.getenv("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as output:
@@ -156,47 +155,126 @@ def release_summary(scores, limits, candidate):
     return "\n".join(lines)
 
 
+def write_report(scores, limits, candidate):
+    plot(scores)
+    summary = release_summary(scores, limits, candidate)
+    descriptions = {"angle": "Rotation", "scale": "Scale", "blur": "Gaussian blur"}
+    units = {"angle": "°", "scale": "×", "blur": " px"}
+
+    def caption(key):
+        if key == "clean":
+            return "Clean"
+        kind, level = key.split("_")
+        return f"{descriptions[kind]} {level}{units[kind]}"
+
+    lines = [
+        "# Signo · Evaluation report",
+        "",
+        "The test measures how much a camera transformation changes top-1 accuracy on cropped German road signs. This is an academic regression test, not an automotive safety certification.",
+        "",
+        summary,
+        "",
+        "## Degradation dashboard",
+        "",
+        "![Accuracy loss in percentage points for rotation, scale and Gaussian blur](degradation.png)",
+        "",
+    ]
+    optimized = scores["optimized"]
+    worst = max(optimized["drop"], key=optimized["drop"].get)
+    margin = {k: optimized["accuracy"][k] - v for k, v in limits.items()}
+    closest = min(margin, key=margin.get)
+    lines += [
+        f"The largest optimized loss occurred at {caption(worst)}. Accuracy fell from {optimized['accuracy']['clean']:.2%} to {optimized['accuracy'][worst]:.2%}, a decline of {100 * optimized['drop'][worst]:.2f} percentage points. At that level the baseline lost {100 * scores['baseline']['drop'][worst]:.2f} points. The smallest margin against a release minimum occurred at {caption(closest)} ({100 * margin[closest]:+.2f} points). Prioritize that condition for additional field testing because even a small regression could change the decision.",
+        "",
+        "The horizontal axes show counterclockwise rotation in degrees, magnification as a factor and Gaussian sigma in pixels at 32 × 32 resolution. The vertical axis shows clean accuracy minus transformed accuracy in percentage points (pp). Zero means no change. Negative values indicate a gain. Lines connect measured points only.",
+        "",
+        "| Condition | Baseline loss (pp) | Optimized loss (pp) | Optimized margin (pp) |",
+        "|---|---:|---:|---:|",
+    ]
+    for k in limits:
+        lines.append(
+            f"| {caption(k)} | {100 * scores['baseline']['drop'][k]:.2f} | {100 * optimized['drop'][k]:.2f} | {100 * margin[k]:+.2f} |"
+        )
+    lines += [
+        "",
+        "## Design choices",
+        "",
+        Path("METHOD.md").read_text().strip(),
+        "",
+        "## Reproduction",
+        "",
+        "Use the repository run guide to regenerate this report. The evaluation artifact includes the frozen policy, full-precision scores and both figures. Minor pixel interpolation differences across platforms can affect rounded scores. The release decision uses unrounded accuracy.",
+    ]
+    Path("reports/evaluation.md").write_text("\n".join(lines) + "\n")
+    return summary
+
+
 def plot(scores):
     from PIL import Image, ImageDraw, ImageFont
 
-    image = Image.new("RGB", (1170, 400), "white")
-    d = ImageDraw.Draw(image)
+    colors = ["#be4d1b", "#00685d"]
+    for metric, file, title in [
+        ("accuracy", "curves", "Top-1 accuracy (%)"),
+        ("drop", "degradation", "Accuracy loss (percentage points)"),
+    ]:
+        image = Image.new("RGB", (1260, 450), "white")
+        d = ImageDraw.Draw(image)
 
-    def label(x, y, s, color="#263454", size=16):
-        d.text((x, y), s, font=ImageFont.load_default(size), fill=color)
+        def label(x, y, text, size=17, color="#16344b", anchor="lm"):
+            d.text(
+                (x, y),
+                text,
+                font=ImageFont.load_default(size),
+                fill=color,
+                anchor=anchor,
+            )
 
-    colors = ["#ce5829", "#00685d"]
-    label(20, 12, "Test accuracy (%)", size=21)
-    for j, n in enumerate(names):
-        label(820 + 150 * j, 12, n, colors[j], 19)
-    for i, (kind, values) in enumerate(levels.items()):
-        start = 50 + 390 * i
-        origin = int(kind == "scale")
-        ticks = sorted(values + [origin])
-        label(
-            start,
-            60,
-            ["Rotation (degrees)", "Scale (factor)", "Blur (sigma at 32 px)"][i],
-            size=19,
-        )
-        for t in range(0, 101, 20):
-            y = 350 - 2.5 * t
-            label(start - 40, y - 9, str(t))
-            d.line((start, y, start + 300, y), "#dde3eb")
-        for j, n in enumerate(names):
-            pts = []
-            for v in ticks:
-                x = start + 300 * (v - min(ticks)) / (max(ticks) - min(ticks))
-                y = (
-                    350
-                    - 250
-                    * scores[n]["accuracy"]["clean" if v == origin else f"{kind}_{v}"]
-                )
-                pts.append((x, y))
-                d.ellipse((x - 4, y - 4, x + 4, y + 4), fill=colors[j])
-                label(x - 10, 360, str(v))
-            d.line(pts, colors[j], 3)
-    image.save("reports/curves.png")
+        label(24, 32, title, 24)
+        for j, name in enumerate(names):
+            left = 905 + 165 * j
+            d.line((left, 32, left + 28, 32), colors[j], 4)
+            label(left + 36, 32, name.title(), 18, colors[j])
+        low, high, step = 0, 100, 20
+        if metric == "drop":
+            values = [100 * v for name in names for v in scores[name]["drop"].values()]
+            low = min(-10, int(np.floor(min(values) / 10)) * 10)
+            high = max(10, int(np.ceil(max(values) / 10)) * 10)
+            step = 10 if high - low <= 80 else 20
+            if step == 20:
+                low, high = -100, 100
+
+        def ypos(value):
+            return 365 - 275 * (value - low) / (high - low)
+
+        for i, (kind, values) in enumerate(levels.items()):
+            left = 58 + 415 * i
+            origin = int(kind == "scale")
+            ticks = sorted(values + [origin])
+            axis = [
+                "Rotation (degrees)",
+                "Scale (factor)",
+                "Gaussian blur (sigma, px)",
+            ][i]
+            label(left + 162, 424, axis, 18, anchor="mm")
+            for tick in range(low, high + 1, step):
+                y = ypos(tick)
+                label(left - 10, y, str(tick), anchor="rm")
+                d.line((left, y, left + 324, y), "#82999d" if tick == 0 else "#dce5e8")
+            for j, name in enumerate(names):
+                points = []
+                for tick in ticks:
+                    x = left + 324 * (tick - min(ticks)) / (max(ticks) - min(ticks))
+                    key = "clean" if tick == origin else f"{kind}_{tick}"
+                    y = ypos(100 * scores[name][metric][key])
+                    points.append((x, y))
+                    if j == 0:
+                        label(x, 388, str(tick), anchor="mm")
+                d.line(points, colors[j], 3)
+                for x, y in points:
+                    marker = d.rectangle if j == 0 else d.ellipse
+                    r = 5 if j == 0 else 4
+                    marker((x - r, y - r, x + r, y + r), fill=colors[j])
+        image.save(f"reports/{file}.png")
 
 
 if __name__ == "__main__":

@@ -145,3 +145,30 @@ class Tests(unittest.TestCase):
             self.assertEqual(unit, "pp")
             passed = report[app.name]["accuracy"][key] >= app.cfg["limits"][key]
             self.assertEqual(decision, "PASS" if passed else "FAIL")
+
+    def test_dashboard_and_report(self):
+        # Regenerate from the recorded scores without touching the original files.
+        scores = json.loads(Path("reports/test.json").read_text())
+        with tempfile.TemporaryDirectory() as folder:
+            import contextlib
+
+            root = Path(folder)
+            (root / "reports").mkdir()
+            (root / "models").mkdir()
+            (root / "METHOD.md").write_text(Path("METHOD.md").read_text())
+            (root / "models" / f"{app.name}.pt").symlink_to(
+                Path(f"models/{app.name}.pt").resolve()
+            )
+            with contextlib.chdir(root):
+                evaluate.write_report(scores, app.cfg["limits"], app.name)
+                report = Path("reports/evaluation.md").read_text()
+                for name, result in scores.items():
+                    self.assertIn(
+                        f"{result['pass_rate']:.2%} | {result['fail_rate']:.2%}", report
+                    )
+                    for key, score in result["accuracy"].items():
+                        decision = "PASS" if result["gates"][key] else "FAIL"
+                        self.assertIn(f"{score:.2%} {decision}", report)
+                for file in ["degradation.png", "curves.png"]:
+                    with Image.open(Path("reports") / file) as plot:
+                        plot.verify()
