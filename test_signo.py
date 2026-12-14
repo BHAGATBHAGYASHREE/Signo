@@ -75,3 +75,51 @@ class Tests(unittest.TestCase):
             self.assertFalse(seen & keys)
             seen |= keys
             self.assertEqual(len(np.unique(data["y"])), 43)
+
+    def test_frozen_policy(self):
+        cfg = app.cfg
+        self.assertEqual(cfg["hashes"], {n: evaluate.digest(n) for n in evaluate.names})
+        validation = json.loads(Path("reports/validation.json").read_text())
+        selected = max(validation, key=lambda n: np.mean(list(validation[n].values())))
+        self.assertEqual(cfg["selected"], selected)
+        required = {"clean"} | {
+            f"{key}_{v}" for key, values in evaluate.levels.items() for v in values
+        }
+        self.assertEqual(set(cfg["limits"]), required)
+        for key, value in validation[selected].items():
+            floor = 0.95 if key == "clean" else 0.50
+            self.assertEqual(cfg["limits"][key], max(floor, round(value - 0.03, 4)))
+
+    def test_release_boundary(self):
+        limits = app.cfg["limits"]
+        self.assertTrue(all(evaluate.gates(limits, limits).values()))
+        for key in limits:
+            below = dict(limits)
+            below[key] -= 0.0001
+            flags = evaluate.gates(below, limits)
+            self.assertEqual([k for k in flags if not flags[k]], [key])
+
+    def test_submission_matches_release(self):
+        notebook = json.loads(Path("Signo.ipynb").read_text())
+        cells = notebook["cells"]
+        outputs = [o for cell in cells for o in cell.get("outputs", [])]
+        self.assertFalse(any(o["output_type"] == "error" for o in outputs))
+        self.assertGreaterEqual(
+            sum("image/png" in o.get("data", {}) for o in outputs), 4
+        )
+        text = "".join("".join(o.get("text", [])) for o in outputs)
+        self.assertIn(app.version[:12], text)
+        report = json.loads(Path("reports/test.json").read_text())
+        rows = [
+            line.split()
+            for line in text.splitlines()
+            if line.endswith(("PASS", "FAIL"))
+        ]
+        self.assertEqual(len(rows), len(app.cfg["limits"]))
+        for key, baseline, optimized, drop, unit, decision in rows:
+            self.assertEqual(baseline, f"{report['baseline']['accuracy'][key]:.2%}")
+            self.assertEqual(optimized, f"{report['optimized']['accuracy'][key]:.2%}")
+            self.assertEqual(drop, f"{100 * report['optimized']['drop'][key]:.2f}")
+            self.assertEqual(unit, "pp")
+            passed = report[app.name]["accuracy"][key] >= app.cfg["limits"][key]
+            self.assertEqual(decision, "PASS" if passed else "FAIL")

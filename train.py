@@ -1,3 +1,4 @@
+from pathlib import Path
 import json
 import time
 import numpy as np
@@ -18,14 +19,16 @@ def augment_images(batch, rng):
             batch[index] = transform(image, angle, scale, blur)
 
 
-def train(name, epochs, lr, augment):
+def train(name, epochs, lr, augment, factory=network, output=None):
+    log = Path("reports/epochs.jsonl") if output is None else output / "epochs.jsonl"
+    weights_dir = Path("models") if output is None else output
     torch.manual_seed(17)
     rng = np.random.default_rng(17)
     trainset, val = np.load("train.npz"), np.load("val.npz")
     x, y = trainset["x"], trainset["y"]
     validation_images = torch.tensor(val["x"], device=device)
     validation_labels = torch.tensor(val["y"], device=device)
-    model = network().to(device)
+    model = factory().to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=0.005)
     schedule = torch.optim.lr_scheduler.CosineAnnealingLR(
         optimizer, epochs, eta_min=0.0001
@@ -68,13 +71,13 @@ def train(name, epochs, lr, augment):
             device=device,
         )
         print(row, flush=True)
-        with open("reports/epochs.jsonl", "a") as f:
+        with log.open("a") as f:
             print(json.dumps(row), file=f)
         schedule.step()
         # Save only improvements. Stop after six epochs without one.
         epochs_without_improvement += 1
         if accuracy > best:
-            torch.save(model.state_dict(), f"models/{name}.pt")
+            torch.save(model.state_dict(), weights_dir / f"{name}.pt")
             best, epochs_without_improvement = accuracy, 0
         if epochs_without_improvement >= 6:
             break

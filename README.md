@@ -43,6 +43,10 @@ python evaluate.py test
 4. **Selection** ranks checkpoints by equally weighted mean validation accuracy over clean inputs and ten stress conditions. A grid search minimizes validation cross-entropy for softmax temperature. The fourth percentile of validation cosine similarity to true class centroids sets an unfamiliarity cutoff. Confidence below 80%, insufficient similarity or luminance standard deviation below 6 triggers abstention. These heuristics cannot guarantee rejection. Accuracy counts every top-1 prediction, including abstentions, to avoid inflating performance.
 5. **Performance tests** evaluate both frozen checkpoints at identical levels. Each mandatory minimum is the selected validation accuracy minus three percentage points, rounded to four decimals, with minimum floors of 95% clean and 50% stressed. The margin is a preselected tolerance for track and split variation, not a statistical guarantee. Policy values and model SHA-256 hashes are frozen in models/policy.json before test scoring. Configure floors or margin in evaluate.py before calibration. Test data must never be used to loosen thresholds. Pass and failure rates count the 11 conditions equally. A single failed selected-model condition exits nonzero after writing evidence. Baseline failures are diagnostic when the optimized model is selected.
 
+## Validation comparison
+
+Run `python compare.py` after preparing the splits to reproduce the [architecture and channel tests](reports/comparison.json). A dense network with 399,147 parameters achieved 91.04% validation accuracy in eight epochs. The 609,419-parameter baseline CNN reached 98.84% with the same initial rate and epoch budget. The optimized CNN classified 5,553 of 5,580 validation images correctly. Keeping only brightness reduced that count to 5,101. These channel tests measure sensitivity of frozen weights, not the best possible performance after retraining.
+
 ## Measured results
 
 The optimized checkpoint from epoch 15 passed 11/11 conditions (100% pass, 0% fail). The baseline from epoch 8 passed 3/11 (27.27% pass, 72.73% fail). The largest gain was at 30° rotation. Strong blur passed by only 0.34 percentage points. Results apply to the duplicate-filtered test population.
@@ -50,22 +54,26 @@ The optimized checkpoint from epoch 15 passed 11/11 conditions (100% pass, 0% fa
 | Condition | Optimized validation | Minimum | Baseline test | Optimized test | Optimized drop (pp) |
 |---|---:|---:|---:|---:|---:|
 | clean | 99.52% | 96.52% | 98.45% | 98.65% | 0.00 |
-| angle 10 | 99.48% | 96.48% | 96.42% | 98.27% | 0.00 |
-| angle 20 | 98.66% | 95.66% | 87.16% | 96.88% | 0.02 |
-| angle 30 | 86.45% | 83.45% | 51.23% | 86.21% | 0.12 |
-| scale 0.7 | 96.42% | 93.42% | 84.19% | 94.17% | 0.04 |
-| scale 0.85 | 99.27% | 96.27% | 96.10% | 97.57% | 0.01 |
-| scale 1.15 | 99.37% | 96.37% | 97.69% | 98.65% | -0.00 |
-| scale 1.3 | 99.07% | 96.07% | 92.16% | 98.26% | 0.00 |
-| blur 0.6 | 99.50% | 96.50% | 97.69% | 98.53% | 0.00 |
-| blur 1.2 | 98.69% | 95.69% | 91.55% | 96.82% | 0.02 |
-| blur 1.8 | 93.57% | 90.57% | 72.52% | 90.91% | 0.08 |
+| angle 10 | 99.48% | 96.48% | 96.42% | 98.27% | 0.37 |
+| angle 20 | 98.66% | 95.66% | 87.16% | 96.88% | 1.77 |
+| angle 30 | 86.45% | 83.45% | 51.23% | 86.21% | 12.43 |
+| scale 0.7 | 96.42% | 93.42% | 84.19% | 94.17% | 4.48 |
+| scale 0.85 | 99.27% | 96.27% | 96.10% | 97.57% | 1.08 |
+| scale 1.15 | 99.37% | 96.37% | 97.69% | 98.65% | -0.01 |
+| scale 1.3 | 99.07% | 96.07% | 92.16% | 98.26% | 0.39 |
+| blur 0.6 | 99.50% | 96.50% | 97.69% | 98.53% | 0.12 |
+| blur 1.2 | 98.69% | 95.69% | 91.55% | 96.82% | 1.83 |
+| blur 1.8 | 93.57% | 90.57% | 72.52% | 90.91% | 7.73 |
 
 ![Accuracy by transformation](reports/curves.png)
 
 [Validation results](reports/validation.json) and [test results](reports/test.json) include full precision. The frozen classifier uses temperature 1.25. [App probes](reports/probes.json) used eight Meta icons rotated 5° and encoded at JPEG quality 78. Six accepted predictions were correct. The 30 km/h icon was misclassified as 80 km/h and flagged as uncertain. Roadworks also triggered a warning. Blank and striped controls were rejected. These are synthetic probes.
 
 ## Delivery and monitoring
+
+**Hosted release evidence** · On commit `5ad570a`, [main passed](https://github.com/BHAGATBHAGYASHREE/Signo/actions/runs/49376948104) and the [baseline branch failed at the release check](https://github.com/BHAGATBHAGYASHREE/Signo/actions/runs/49376950144/job/151964822935). The optimized model cleared every minimum. The comparison branch evaluated the baseline against exactly the same policy. A failure stops packaging even when clean accuracy passes.
+
+Data checks ask whether the inputs are complete and independent. Performance checks ask whether the frozen model is accurate enough on those inputs. This distinction matters because removing eight duplicates fixes leakage but does not correct the baseline's 51.23% accuracy at 30° rotation. The 83.45% minimum at that angle follows from 86.45% validation accuracy less the three-point allowance. Equality passes. The unit suite checks a 0.01 percentage point shortfall at each boundary.
 
 The [workflow](.github/workflows/release.yml) retrieves the public GTSRB archive, checks its integrity, prepares all splits and tests the app, drift alert and release gate. It recomputes both models’ held-out scores. Only a passing main branch run packages the app. Download the commit-named artifact from [Actions](https://github.com/BHAGATBHAGYASHREE/Signo/actions) and use the launch commands above. The branch `codex/baseline-demo` tests the weaker candidate under identical limits and cannot publish an app. Run `python evaluate.py test baseline` locally to reproduce the expected rejection. Preserve the policy throughout CI. Repeated CI evaluation is regression testing. Reserve a fresh independent set for future research claims.
 
@@ -82,6 +90,11 @@ New uploads from the UI append local prediction metadata to monitor.jsonl. The l
 
 Future work includes a sign detector, perspective and weather benchmarks, independent out-of-distribution calibration and per-class field testing.
 
-## Provisional course mapping
+## Course evidence
 
-Official course outcomes were not supplied. If CO3 covers applied model development, the split, feature design, optimization and validation experiments provide evidence. If CO4 covers evaluation and operationalization, the perturbation curves, CI gates, artifact delivery and monitoring provide evidence. Verify both against the syllabus.
+| Semester VII subject | CO3 | CO4 |
+|---|---|---|
+| Feature Engineering and MLOps | Architecture and feature comparison, training cost, tracking and packaging | Validation, CI gates, API deployment, monitoring and retraining decisions |
+| Applied Data Science and Emerging Technology | Classification, hyperparameter comparison and viewpoint tests | Interpretation of errors, confidence, deployment impact and ethical limitations |
+
+This mapping uses the course topic plans and assignment brief. The notebook contains the experiment, evidence and viva demonstration.
