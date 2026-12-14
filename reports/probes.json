@@ -1,0 +1,182 @@
+{
+  "14": {
+    "meaning": "Come to a complete stop and give way.",
+    "top": [
+      {
+        "confidence": 0.9997513890266418,
+        "label": "Stop"
+      },
+      {
+        "confidence": 0.00023006748233456165,
+        "label": "No entry"
+      },
+      {
+        "confidence": 7.090430244716117e-06,
+        "label": "Speed limit \u00b7 30 km/h"
+      }
+    ],
+    "uncertain": false
+  },
+  "38": {
+    "meaning": "Pass the obstruction on its right.",
+    "top": [
+      {
+        "confidence": 0.9993947744369507,
+        "label": "Keep right"
+      },
+      {
+        "confidence": 0.0005092566716484725,
+        "label": "Straight or right"
+      },
+      {
+        "confidence": 3.68456712749321e-05,
+        "label": "Turn left ahead"
+      }
+    ],
+    "uncertain": false
+  },
+  "13": {
+    "meaning": "Give way to traffic on the priority road.",
+    "top": [
+      {
+        "confidence": 1.0,
+        "label": "Yield"
+      },
+      {
+        "confidence": 1.6339289032885063e-08,
+        "label": "Ahead only"
+      },
+      {
+        "confidence": 1.5268955877445478e-08,
+        "label": "Speed limit \u00b7 60 km/h"
+      }
+    ],
+    "uncertain": false
+  },
+  "12": {
+    "meaning": "Traffic on this road has priority at intersections.",
+    "top": [
+      {
+        "confidence": 0.9999964237213135,
+        "label": "Priority road"
+      },
+      {
+        "confidence": 7.959924346323533e-07,
+        "label": "No passing for trucks"
+      },
+      {
+        "confidence": 7.073473966556776e-07,
+        "label": "No entry"
+      }
+    ],
+    "uncertain": false
+  },
+  "1": {
+    "meaning": "Do not exceed 80 km/h.",
+    "top": [
+      {
+        "confidence": 0.9296324253082275,
+        "label": "Speed limit \u00b7 80 km/h"
+      },
+      {
+        "confidence": 0.024584917351603508,
+        "label": "Speed limit \u00b7 100 km/h"
+      },
+      {
+        "confidence": 0.022582152858376503,
+        "label": "Speed limit \u00b7 30 km/h"
+      }
+    ],
+    "uncertain": true
+  },
+  "25": {
+    "meaning": "Expect workers or changes to the road layout.",
+    "top": [
+      {
+        "confidence": 0.9732843041419983,
+        "label": "Roadworks"
+      },
+      {
+        "confidence": 0.01692783832550049,
+        "label": "Uneven road"
+      },
+      {
+        "confidence": 0.0029739595483988523,
+        "label": "Speed limit \u00b7 20 km/h"
+      }
+    ],
+    "uncertain": true
+  },
+  "17": {
+    "meaning": "Traffic may not enter from this direction.",
+    "top": [
+      {
+        "confidence": 0.999990701675415,
+        "label": "No entry"
+      },
+      {
+        "confidence": 3.918935362889897e-06,
+        "label": "Stop"
+      },
+      {
+        "confidence": 2.3047814465826377e-06,
+        "label": "No passing"
+      }
+    ],
+    "uncertain": false
+  },
+  "35": {
+    "meaning": "Continue straight ahead.",
+    "top": [
+      {
+        "confidence": 0.9999786615371704,
+        "label": "Ahead only"
+      },
+      {
+        "confidence": 1.439589323126711e-05,
+        "label": "Straight or right"
+      },
+      {
+        "confidence": 6.00185103394324e-06,
+        "label": "Turn left ahead"
+      }
+    ],
+    "uncertain": false
+  },
+  "blank": {
+    "meaning": "Do not exceed 120 km/h.",
+    "top": [
+      {
+        "confidence": 0.32248014211654663,
+        "label": "Speed limit \u00b7 120 km/h"
+      },
+      {
+        "confidence": 0.18600942194461823,
+        "label": "Right bend"
+      },
+      {
+        "confidence": 0.1447151005268097,
+        "label": "Roundabout"
+      }
+    ],
+    "uncertain": true
+  },
+  "stripes": {
+    "meaning": "Give way to traffic on the priority road.",
+    "top": [
+      {
+        "confidence": 0.24897493422031403,
+        "label": "Yield"
+      },
+      {
+        "confidence": 0.2454075664281845,
+        "label": "Roundabout"
+      },
+      {
+        "confidence": 0.1301531046628952,
+        "label": "General danger"
+      }
+    ],
+    "uncertain": true
+  }
+}

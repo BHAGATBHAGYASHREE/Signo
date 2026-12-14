@@ -1,0 +1,58 @@
+name: Signo robustness
+run-name: Validate ${{ github.ref_name }} on held-out GTSRB
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      GTSRB: "archive (8)"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install CPU inference dependencies
+        run: |
+          pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+      - name: Download and verify GTSRB
+        run: |
+          curl -fsSL --retry 3 https://api.kaggle.com/v1/datasets/download/meowmeowmeowmeowmeow/gtsrb-german-traffic-sign -o dataset.zip
+          echo "32d8d84a4862f3a5c4b3a231f15e6a35dd6a671903339a0c41306ae0105a8e05  dataset.zip" | sha256sum -c -
+          unzip -q dataset.zip 'Train/*' 'Test/*' Train.csv Test.csv -d "$GTSRB"
+      - name: Check data quality and split by track
+        run: python data.py
+      - name: Test model interface, uploads, drift and release blocking
+        run: python -m unittest -v
+      - name: Recompute all scores and enforce the release policy
+        run: |
+          rm -f reports/test.json reports/curves.png
+          if [[ "$GITHUB_REF" == refs/heads/codex/baseline-demo ]]; then
+            python -u evaluate.py test baseline
+          else
+            python -u evaluate.py test
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evaluation
+          path: |
+            reports/test.json
+            reports/curves.png
+            models/policy.json
+      - uses: actions/upload-artifact@v4
+        if: success() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          name: signo-${{ github.sha }}
+          path: |
+            app.py
+            net.py
+            signs.py
+            requirements.txt
+            static/
+            models/
+            README.md

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Signo • Traffic sign recognition</title>
+<link rel="icon" href="/static/12.png">
+<link rel="stylesheet" href="/static/style.css">
+<script defer src="/static/main.js"></script>
+</head>
+<body>
+<header><nav><a href="/" class="brand"><svg width="39" height="39" viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="5" width="30" height="30" rx="7" transform="rotate(45 20 20)" fill="#12634f"/><path d="M12 26h11c8 0 8-6 1-6h-8c-7 0-7-6 1-6h10" fill="none" stroke="#edff99" stroke-width="4"/></svg>Signo</a><span>Recognize. Test. Trust.</span></nav></header>
+<main>
+<section id="welcome">
+<div class="intro"><small>Traffic sign recognition</small>
+<h1>What’s that sign?</h1>
+<p>Identify a traffic sign and see how rotation, scale and blur affect the prediction.</p></div>
+<div class="hero">
+<div class="upload">
+<button id="drop">
+<svg width="54" height="54" viewBox="0 0 54 54" aria-hidden="true"><rect width="54" height="54" rx="17" fill="#dff2e7"/><path d="M27 32V15m-7 7 7-7 7 7M15 30v6q0 3 3 3h18q3 0 3-3v-6" fill="none" stroke="#14634e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<strong>Drop your image here</strong>
+<span>JPG, JPEG, PNG or WebP · Up to 12 MB</span>
+<b>Choose image</b></button>
+<input hidden type="file" id="file" accept="image/jpeg,image/webp,image/png">
+<p>For best results, crop tightly around one German traffic sign.</p>
+<div id="samples"><span>Try a sample</span></div>
+</div>
+<img class="scene" alt="Illustration of a 50 km/h sign beside a winding mountain road" src="/static/road.svg">
+</div></section>
+<section hidden id="work">
+<div class="row"><h1>Sign analysis</h1><button id="another">New image</button></div>
+<div class="controls">
+<label>Rotation <output></output><input id="angle" type="range" min="-45" max="45" value="0"></label>
+<label>Scale <output></output><input id="scale" type="range" min="60" max="140" value="100"></label>
+<label>Gaussian blur <output></output><input id="blur" type="range" min="0" max="3" step=".1" value="0"></label>
+<button id="reset">Reset</button></div>
+<div id="status" role="status"></div>
+<div class="cards"><article></article><article></article></div>
+</section>
+<div id="busy" hidden role="status">Analyzing image…</div>
+<p role="alert" id="error"></p>
+<footer><span>43 German traffic signs · GTSRB</span><span>Academic prototype · Not for driving decisions</span></footer>
+</main></body></html>
