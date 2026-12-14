@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.npz
+monitor.jsonl
+.DS_Store
+data/
+Signo.zip
+archive (8).zip
+archive (8)/
+.ruff_cache/
+signo-*/
+experiment-*/
+.ipynb_checkpoints/
