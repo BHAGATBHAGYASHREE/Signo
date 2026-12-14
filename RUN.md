@@ -27,4 +27,4 @@ The [frozen policy](models/policy.json) contains the selected model, hashes and 
 
 ## 3. Inspect the evidence
 
-Open [the dashboard and interpretation](reports/evaluation.md#degradation-dashboard) and [the evaluation report](reports/evaluation.md). The table records accuracy and the decision for every test level. The [raw results](reports/test.json) contain unrounded scores. The [method notes](METHOD.md) document the design choices used to generate the report.
+Open [the dashboard and interpretation](reports/evaluation.md#degradation-dashboard) and [the evaluation report](reports/evaluation.md). The table records accuracy and the decision for every test level. The [raw results](reports/test.json) contain unrounded scores and are refreshed on each evaluation. The [submission reference](reports/submission.json) preserves the original notebook scores. The Python 3.12 repeat run matched the clean accuracy and all gate decisions. Rotation and scale results differed by up to 0.20 percentage points from the archived experiment. Use the run-specific report for exact CI values. The [method notes](METHOD.md) document the design choices used to generate the report.

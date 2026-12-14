@@ -131,7 +131,7 @@ class Tests(unittest.TestCase):
         )
         text = "".join("".join(o.get("text", [])) for o in outputs)
         self.assertIn(app.version[:12], text)
-        report = json.loads(Path("reports/test.json").read_text())
+        report = json.loads(Path("reports/submission.json").read_text())
         rows = [
             line.split()
             for line in text.splitlines()
@@ -148,7 +148,7 @@ class Tests(unittest.TestCase):
 
     def test_dashboard_and_report(self):
         # Regenerate from the recorded scores without touching the original files.
-        scores = json.loads(Path("reports/test.json").read_text())
+        scores = json.loads(Path("reports/submission.json").read_text())
         with tempfile.TemporaryDirectory() as folder:
             import contextlib
 
