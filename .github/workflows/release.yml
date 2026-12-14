@@ -31,7 +31,7 @@ jobs:
       - name: Recompute all scores and enforce the release policy
         run: |
           rm -f reports/test.json reports/curves.png
-          if [[ "$GITHUB_REF" == refs/heads/codex/baseline-demo ]]; then
+          if [[ "$GITHUB_REF" == refs/heads/baseline-demo ]]; then
             python -u evaluate.py test baseline
           else
             python -u evaluate.py test
